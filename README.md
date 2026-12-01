@@ -4,6 +4,10 @@
 [![license](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![keycloak](https://img.shields.io/badge/Keycloak-26.8.2%2B-4d4d4d)](https://www.keycloak.org)
 
+> [!NOTE]
+> 🎄 This extension is part of the [Cloud-IAM Advent Calendar](https://www.cloud-iam.com/advent-calendar): one new
+> open-source Keycloak extension every week until December 24th. Check it out for the next ones!
+
 **GitHub-style Personal Access Tokens (PAT) for Keycloak.** Users create long-lived, revocable tokens limited to a subset
 of their roles for their scripts, CI/CD pipelines and CLIs that can be exchanged for a **standard Keycloak access
 token**.
@@ -54,7 +58,7 @@ A Personal Access Token is the user's own named credential, limited to specific 
 - **Standard tokens**: the exchange returns a regular, signed Keycloak access token built from the requesting
   client's scopes and mappers; validate it locally or through introspection like any other token
 - **Expiry**: 1 to 365 days, or never
-- **Safe storage**: tokens are shown once and stored only stored as a SHA-256 hash
+- **Safe storage**: tokens are shown once and stored only as a SHA-256 hash
 - **Opt-in**: admins choose which clients accept PATs and which may manage them
 - **Audited**: every exchange is a Keycloak login event (`pat_id`, `pat_name`), every change an admin event
 - **Hardened**: tokens obtained with a PAT cannot reach the Admin API, manage PATs, or be turned into broader tokens
@@ -337,4 +341,5 @@ Found a vulnerability? Please don't open an issue: see [SECURITY.md](SECURITY.md
 
 ---
 
-Built and maintained by [Cloud-IAM](https://www.cloud-iam.com).
+Built and maintained by [Cloud-IAM](https://www.cloud-iam.com), managed Keycloak.
+Follow us on [LinkedIn](https://www.linkedin.com/company/cloudiam) and [X](https://x.com/cloud_iam_com).
