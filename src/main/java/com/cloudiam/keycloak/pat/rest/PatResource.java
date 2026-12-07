@@ -15,6 +15,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.CacheControl;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
@@ -49,6 +50,10 @@ public class PatResource {
     private static final Logger LOGGER = Logger.getLogger(PatResource.class);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String RESOURCE_TYPE_PAT = "PERSONAL_ACCESS_TOKEN";
+
+    private static final CacheControl NO_STORE = CacheControl.valueOf("no-store");
+    private static final String PRAGMA = "Pragma";
+    private static final String NO_CACHE = "no-cache";
 
     private final KeycloakSession session;
     private final RealmModel realm;
@@ -115,7 +120,8 @@ public class PatResource {
                 expiresAt
             );
 
-            return Response.status(Response.Status.CREATED).entity(response).build();
+            return Response.status(Response.Status.CREATED).entity(response)
+                .cacheControl(NO_STORE).header(PRAGMA, NO_CACHE).build();
 
         } catch (Exception e) {
             return handleException(e, "creating PAT");
@@ -182,7 +188,7 @@ public class PatResource {
                 credentialData.getExpiresAt()
             );
 
-            return Response.ok(response).build();
+            return Response.ok(response).cacheControl(NO_STORE).header(PRAGMA, NO_CACHE).build();
 
         } catch (Exception e) {
             return handleException(e, "rotating PAT");
