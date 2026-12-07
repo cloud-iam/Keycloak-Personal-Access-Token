@@ -347,6 +347,17 @@ class PatApiTest {
 
         assertThat(second.statusCode()).isEqualTo(400);
         assertThat(second.jsonPath().getString("error")).contains("already exists");
+
+        Response third = given()
+                .header("Authorization", "Bearer " + realmToken)
+                .contentType(ContentType.JSON)
+                .body(Map.of("name", patName.toUpperCase()
+                ))
+                .when()
+                .post("/realms/" + REALM + "/pat");
+
+        assertThat(third.statusCode()).isEqualTo(400);
+        assertThat(third.jsonPath().getString("error")).contains("already exists");
     }
 
     @Test
