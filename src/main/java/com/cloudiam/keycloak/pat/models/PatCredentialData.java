@@ -28,9 +28,6 @@ public class PatCredentialData {
     @JsonProperty("expiresAt")
     private Instant expiresAt;
 
-    @JsonProperty("lastUsedAt")
-    private Instant lastUsedAt;
-
     public PatCredentialData() {
         this.roles = new ArrayList<>();
         this.createdAt = Instant.now();
@@ -73,14 +70,6 @@ public class PatCredentialData {
 
     public void setExpiresAt(Instant expiresAt) {
         this.expiresAt = expiresAt;
-    }
-
-    public Instant getLastUsedAt() {
-        return lastUsedAt;
-    }
-
-    public void setLastUsedAt(Instant lastUsedAt) {
-        this.lastUsedAt = lastUsedAt;
     }
 
     /** False when no expiration is set. */

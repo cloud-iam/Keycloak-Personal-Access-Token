@@ -27,9 +27,6 @@ public class PatItemResponse {
     @JsonProperty("expiresAt")
     private Instant expiresAt;
 
-    @JsonProperty("lastUsedAt")
-    private Instant lastUsedAt;
-
     @JsonProperty("active")
     private boolean active;
 
@@ -37,14 +34,12 @@ public class PatItemResponse {
     }
 
     public PatItemResponse(String id, String name, List<String> roles,
-                           Instant createdAt, Instant expiresAt,
-                           Instant lastUsedAt, boolean active) {
+                           Instant createdAt, Instant expiresAt, boolean active) {
         this.id = id;
         this.name = name;
         this.roles = roles;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
-        this.lastUsedAt = lastUsedAt;
         this.active = active;
     }
 
@@ -86,14 +81,6 @@ public class PatItemResponse {
 
     public void setExpiresAt(Instant expiresAt) {
         this.expiresAt = expiresAt;
-    }
-
-    public Instant getLastUsedAt() {
-        return lastUsedAt;
-    }
-
-    public void setLastUsedAt(Instant lastUsedAt) {
-        this.lastUsedAt = lastUsedAt;
     }
 
     public boolean isActive() {

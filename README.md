@@ -204,7 +204,7 @@ A user holds at most 25 PATs. Rotation keeps the expiry unless `expirationDays` 
 }
 ```
 
-Listed PATs also carry `lastUsedAt` and `active` (not expired). Timestamps are epoch seconds.
+Listed PATs also carry `active` (not expired). Timestamps are epoch seconds.
 
 Role names may contain `:` (`"app:read"`, `"urn:example:app:viewer"`): every reading is tried, and a name matching
 several roles is refused. Roles are resolved by name at each exchange: a role deleted and
@@ -316,7 +316,8 @@ them (hash and metadata only), and they keep working after a re-import.
 
 **Does it work with my API framework?** Yes: the exchanged token is a standard Keycloak access token.
 
-**Can I see when a PAT was last used?** Yes: `lastUsedAt` in the API, and every exchange is a login event.
+**Can I see when a PAT was last used?** Through Keycloak's events: every exchange is a `LOGIN` event carrying the
+`pat_id` and `pat_name` details, so enable event storage (or forward events) to keep a history.
 
 ## Build from source
 

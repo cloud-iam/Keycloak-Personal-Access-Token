@@ -160,8 +160,6 @@ public class PatResource {
                 credentialData.setExpiresAt(computeExpiration(expirationDays));
             }
 
-            credentialData.setLastUsedAt(null);
-
             existingCredential.setCredentialData(credentialData.toJson());
             targetUser.credentialManager().updateStoredCredential(existingCredential);
 
@@ -344,7 +342,7 @@ public class PatResource {
         } catch (IOException e) {
             LOGGER.warnf("Failed to parse credential data for PAT %s", credential.getId());
             return new PatItemResponse(credential.getId(), credential.getUserLabel(),
-                List.of(), null, null, null, false);
+                List.of(), null, null, false);
         }
 
         return new PatItemResponse(
@@ -353,7 +351,6 @@ public class PatResource {
             data.getRoles(),
             data.getCreatedAt(),
             data.getExpiresAt(),
-            data.getLastUsedAt(),
             !data.isExpired()
         );
     }

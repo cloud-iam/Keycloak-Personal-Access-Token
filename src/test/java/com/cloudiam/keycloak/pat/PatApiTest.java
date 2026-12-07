@@ -26,11 +26,17 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.cloudiam.keycloak.pat.TestConfig.REALM;
 import static com.cloudiam.keycloak.pat.TestConfig.getKeycloakDockerImage;
@@ -1116,7 +1122,67 @@ class PatApiTest {
         assertThat(exchangePat("pat_NmExYzJiN2UtMGQ0Zi00YzNhLTliOGUtMWYyYTNiNGM1ZDZl.wrong").statusCode()).isEqualTo(400);
 
         assertThat(exchangePat(importedToken).statusCode()).isEqualTo(200);
-        assertThat(getPatCredentialData(userId).get("lastUsedAt")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Should keep rotations and deletions final while the PAT is exchanged concurrently")
+    void shouldStayConsistentUnderConcurrentExchanges() throws Exception {
+        String realmToken = getRealmUserToken("christina", "admin");
+        JsonPath created = given()
+                .header("Authorization", "Bearer " + realmToken)
+                .contentType(ContentType.JSON)
+                .body(Map.of("name", "Concurrent Token", "roles", List.of("test-role")))
+                .when()
+                .post("/realms/" + REALM + "/pat")
+                .then().statusCode(201)
+                .extract().jsonPath();
+        String patId = created.getString("id");
+
+        AtomicReference<String> current = new AtomicReference<>(created.getString("token"));
+        AtomicBoolean running = new AtomicBoolean(true);
+        List<Integer> statuses = Collections.synchronizedList(new ArrayList<>());
+        ExecutorService pool = Executors.newFixedThreadPool(8);
+        try {
+            for (int i = 0; i < 8; i++) {
+                pool.submit(() -> {
+                    while (running.get()) {
+                        statuses.add(exchangePat(current.get()).statusCode());
+                    }
+                });
+            }
+            Thread.sleep(500);
+
+            for (int i = 0; i < 5; i++) {
+                String previous = current.get();
+                String rotated = given()
+                        .header("Authorization", "Bearer " + realmToken)
+                        .contentType(ContentType.JSON)
+                        .body(Map.of())
+                        .when()
+                        .post("/realms/" + REALM + "/pat/" + patId + "/rotate")
+                        .then().statusCode(200)
+                        .extract().jsonPath().getString("token");
+                current.set(rotated);
+                Thread.sleep(300);
+                assertThat(exchangePat(previous).statusCode()).as("old value after rotation %d", i).isEqualTo(400);
+                assertThat(exchangePat(rotated).statusCode()).as("new value after rotation %d", i).isEqualTo(200);
+            }
+
+            given()
+                    .header("Authorization", "Bearer " + realmToken)
+                    .when()
+                    .delete("/realms/" + REALM + "/pat/" + patId)
+                    .then().statusCode(204);
+            Thread.sleep(300);
+            assertThat(exchangePat(current.get()).statusCode()).as("value after deletion").isEqualTo(400);
+        } finally {
+            running.set(false);
+            pool.shutdown();
+            pool.awaitTermination(30, TimeUnit.SECONDS);
+            deletePatsNamed("christina", "Concurrent Token");
+        }
+
+        assertThat(statuses).isNotEmpty().doesNotContain(500);
     }
 
     @Test

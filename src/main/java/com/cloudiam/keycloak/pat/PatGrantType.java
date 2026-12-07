@@ -145,7 +145,6 @@ public class PatGrantType extends OAuth2GrantTypeBase {
                 return createErrorResponse("invalid_grant", "Account is not fully set up");
             }
 
-            credentialProvider.recordUse(user, matchingPat);
             LOGGER.debugf("Valid PAT found - User: %s", user.getUsername());
 
             event.user(user);
