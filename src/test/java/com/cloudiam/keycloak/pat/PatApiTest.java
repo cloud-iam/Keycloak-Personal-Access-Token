@@ -1626,6 +1626,100 @@ class PatApiTest {
     }
 
     @Test
+    @DisplayName("Should refuse creating a PAT with an account role, directly or through the default role")
+    void shouldRefuseAccountRolesAtCreation() {
+        String realmToken = getRealmUserToken("christina", "admin");
+        for (String role : List.of("account:manage-account", "default-roles-testcontainers")) {
+            Response response = given()
+                    .header("Authorization", "Bearer " + realmToken)
+                    .contentType(ContentType.JSON)
+                    .body(Map.of("name", "Account Role Attempt", "roles", List.of(role)))
+                    .when()
+                    .post("/realms/" + REALM + "/pat");
+            assertThat(response.statusCode()).as(role).isEqualTo(400);
+            assertThat(response.jsonPath().getString("error")).as(role).contains("account client");
+        }
+    }
+
+    @Test
+    @DisplayName("Should drop account roles a composite gained after the PAT was created")
+    void shouldDropAccountRolesAtExchange() {
+        String masterToken = getMasterAdminToken();
+        String roleName = "pat-composite-later";
+        String rolesPath = "/admin/realms/" + REALM + "/roles";
+        given().header("Authorization", "Bearer " + masterToken).contentType(ContentType.JSON)
+                .body(Map.of("name", roleName)).when().post(rolesPath).then().statusCode(201);
+        try {
+            Map<String, Object> compositeRole = given().header("Authorization", "Bearer " + masterToken)
+                    .when().get(rolesPath + "/" + roleName).then().statusCode(200).extract().jsonPath().getMap("$");
+            given().header("Authorization", "Bearer " + masterToken).contentType(ContentType.JSON)
+                    .body(List.of(compositeRole))
+                    .when().post("/admin/realms/" + REALM + "/users/" + getUserId("christina") + "/role-mappings/realm")
+                    .then().statusCode(204);
+
+            String pat = createPatFor("christina", "Composite Later Token", List.of(roleName));
+
+            // The composite now grants manage-account
+            String accountUuid = given().header("Authorization", "Bearer " + masterToken)
+                    .queryParam("clientId", "account")
+                    .when().get("/admin/realms/" + REALM + "/clients")
+                    .then().statusCode(200).extract().jsonPath().getString("[0].id");
+            Map<String, Object> manageAccount = given().header("Authorization", "Bearer " + masterToken)
+                    .when().get("/admin/realms/" + REALM + "/clients/" + accountUuid + "/roles/manage-account")
+                    .then().statusCode(200).extract().jsonPath().getMap("$");
+            given().header("Authorization", "Bearer " + masterToken).contentType(ContentType.JSON)
+                    .body(List.of(manageAccount))
+                    .when().post(rolesPath + "/" + roleName + "/composites")
+                    .then().statusCode(204);
+
+            String patToken = exchangePat(pat).then().statusCode(200).extract().jsonPath().getString("access_token");
+            JsonPath claims = decodeClaims(patToken);
+            Object aud = claims.get("aud");
+            List<Object> audiences = aud == null ? List.of() : aud instanceof List<?> list ? List.copyOf(list) : List.of(aud);
+            assertThat(audiences).doesNotContain("account");
+            assertThat(claims.getMap("resource_access.account")).isNull();
+            assertThat(claims.getList("realm_access.roles", String.class)).contains(roleName);
+
+            Response profile = given()
+                    .header("Authorization", "Bearer " + patToken)
+                    .accept(ContentType.JSON)
+                    .when().get("/realms/" + REALM + "/account");
+            assertThat(profile.statusCode()).isIn(401, 403);
+        } finally {
+            deletePatsNamed("christina", "Composite Later Token");
+            given().header("Authorization", "Bearer " + masterToken).when().delete(rolesPath + "/" + roleName);
+        }
+    }
+
+    @Test
+    @DisplayName("Should refuse an exchange yielding the account audience, here added by a client's audience mapper")
+    void shouldRefuseExchangeWithAccountAudience() {
+        createClient(Map.of(
+                "clientId", "pat-account-audience-app", "enabled", true, "publicClient", true,
+                "standardFlowEnabled", false,
+                "protocolMappers", List.of(Map.of(
+                        "name", "account audience",
+                        "protocol", "openid-connect",
+                        "protocolMapper", "oidc-audience-mapper",
+                        "config", Map.of("included.client.audience", "account", "access.token.claim", "true")))));
+        setPatExchangeScope("pat-account-audience-app", true);
+        String pat = createPatFor("christina", "Account Audience Attempt", List.of("test-role"));
+        try {
+            Response response = given()
+                    .contentType("application/x-www-form-urlencoded")
+                    .formParam("grant_type", GRANT_TYPE)
+                    .formParam("client_id", "pat-account-audience-app")
+                    .formParam("pat", pat)
+                    .when().post("/realms/" + REALM + "/protocol/openid-connect/token");
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(response.jsonPath().getString("error")).isEqualTo("unauthorized_client");
+            assertThat(response.jsonPath().getString("error_description")).contains("Account API");
+        } finally {
+            deletePatsNamed("christina", "Account Audience Attempt");
+        }
+    }
+
+    @Test
     @DisplayName("Should refuse the PAT grant to a client issuing lightweight access tokens")
     void shouldRefusePatGrantForLightweightTokenClient() {
         createClient(Map.of(
