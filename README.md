@@ -93,8 +93,9 @@ You need:
   authorizes with the user's stored roles rather than the token's; 26.8.2 is the first version that keeps tokens
   obtained with a PAT away from it.
 - The **`token-exchange` (V1) preview feature off**. Standard token exchange (V2) is fine.
+- The **`oid4vc-vci-preauth-code` experimental feature off**.
 
-Both settings are Keycloak's defaults.
+All of these are Keycloak's defaults.
 
 > [!CAUTION]
 > On a Keycloak that doesn't meet these, a PAT could carry all of its owner's rights including admin rights. The
@@ -296,7 +297,7 @@ answers `active: false`. Introspection returns the PAT's roles only.
 | `unauthorized_client`: Client … does not accept Personal Access Tokens | Assign the `pat-exchange` scope to the client |
 | `unauthorized_client`: … cannot be exchanged for Admin API tokens | The client issues Admin API tokens (such as `admin-cli`): use another client |
 | `unauthorized_client`: … lightweight access tokens | The client, or a client policy, issues lightweight tokens: use another client |
-| `unsupported_grant_type` | Keycloak older than 26.8.2, admin audience check off, `token-exchange` V1 on, or another extension replacing a grant the extension guards: see the startup log |
+| `unsupported_grant_type` | Keycloak older than 26.8.2, admin audience check off, `token-exchange` V1 or `oid4vc-vci-preauth-code` on, or another extension replacing a grant the extension guards: see the startup log |
 | `invalid_grant`: Invalid or expired Personal Access Token | Wrong, rotated, revoked or expired PAT |
 | `invalid_grant`: Account disabled / Account is not fully set up / Service accounts cannot use… | The owner is disabled, has pending required actions, or is a service account |
 | `403`: … requires a token with the pat-management scope | Request `scope=pat-management` from a client that has the scope |

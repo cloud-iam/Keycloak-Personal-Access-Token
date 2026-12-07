@@ -73,7 +73,8 @@ public class PatGrantType extends OAuth2GrantTypeBase {
 
         if (!enabled) {
             String errorMessage = "Personal Access Tokens are disabled on this server: they require Keycloak 26.8.2"
-                + " or later with the admin audience check enabled and the token-exchange (V1) feature disabled";
+                + " or later with the admin audience check enabled and the token-exchange (V1) and"
+                + " oid4vc-vci-preauth-code features disabled";
             event.detail(Details.REASON, errorMessage);
             event.error(Errors.NOT_ALLOWED);
             throw new CorsErrorResponseException(cors, OAuthErrorException.UNSUPPORTED_GRANT_TYPE, errorMessage,
