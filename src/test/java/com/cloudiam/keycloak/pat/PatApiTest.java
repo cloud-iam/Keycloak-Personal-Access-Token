@@ -1626,6 +1626,33 @@ class PatApiTest {
     }
 
     @Test
+    @DisplayName("Should forbid caching the responses carrying a PAT value")
+    void shouldForbidCachingPatValues() {
+        String realmToken = getRealmUserToken("christina", "admin");
+        try {
+            Response created = given()
+                    .header("Authorization", "Bearer " + realmToken)
+                    .contentType(ContentType.JSON)
+                    .body(Map.of("name", "No Store Token"))
+                    .when()
+                    .post("/realms/" + REALM + "/pat");
+            assertThat(created.statusCode()).isEqualTo(201);
+            assertThat(created.header("Cache-Control")).contains("no-store");
+
+            Response rotated = given()
+                    .header("Authorization", "Bearer " + realmToken)
+                    .contentType(ContentType.JSON)
+                    .body(Map.of())
+                    .when()
+                    .post("/realms/" + REALM + "/pat/" + created.jsonPath().getString("id") + "/rotate");
+            assertThat(rotated.statusCode()).isEqualTo(200);
+            assertThat(rotated.header("Cache-Control")).contains("no-store");
+        } finally {
+            deletePatsNamed("christina", "No Store Token");
+        }
+    }
+
+    @Test
     @DisplayName("Should refuse creating a PAT with an account role, directly or through the default role")
     void shouldRefuseAccountRolesAtCreation() {
         String realmToken = getRealmUserToken("christina", "admin");
