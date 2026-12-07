@@ -324,7 +324,7 @@ public class PatResource {
     private void checkDuplicateName(String name, UserModel targetUser) {
         boolean exists = targetUser.credentialManager()
             .getStoredCredentialsByTypeStream(PatConstants.CREDENTIAL_TYPE)
-            .anyMatch(cred -> name.equals(cred.getUserLabel()));
+            .anyMatch(cred -> name.equalsIgnoreCase(cred.getUserLabel()));
         if (exists) {
             throw new BadRequestException("A PAT with name '" + name + "' already exists for this user");
         }
