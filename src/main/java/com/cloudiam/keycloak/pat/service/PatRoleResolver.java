@@ -3,9 +3,11 @@ package com.cloudiam.keycloak.pat.service;
 import com.cloudiam.keycloak.pat.config.PatConstants;
 import jakarta.ws.rs.BadRequestException;
 import org.keycloak.models.ClientModel;
+import org.keycloak.models.Constants;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RoleModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.utils.RoleUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -51,7 +53,8 @@ public final class PatRoleResolver {
 
     /**
      * @return the trimmed role specs, blank ones and duplicates dropped
-     * @throws BadRequestException if there are too many roles, a role does not exist or the user does not have it
+     * @throws BadRequestException if there are too many roles, a role does not exist, the user does not have it or it
+     * grants a role of the account client
      */
     public static List<String> validateRoles(RealmModel realm, UserModel user, List<String> requestedRoles) {
         if (requestedRoles == null || requestedRoles.isEmpty()) {
@@ -72,8 +75,22 @@ public final class PatRoleResolver {
             if (!user.hasRole(role)) {
                 throw new BadRequestException("User does not have role: " + trimmed);
             }
+            if (grantsAccountRole(role)) {
+                throw new BadRequestException("Role " + trimmed + " is or contains a role of the "
+                    + Constants.ACCOUNT_MANAGEMENT_CLIENT_ID + " client (as " + realm.getDefaultRole().getName()
+                    + " does), which would let the PAT manage the account: choose more specific roles");
+            }
             validatedRoles.add(trimmed);
         }
         return new ArrayList<>(validatedRoles);
+    }
+
+    public static boolean grantsAccountRole(RoleModel role) {
+        return RoleUtils.expandCompositeRoles(Set.of(role)).stream().anyMatch(PatRoleResolver::isAccountRole);
+    }
+
+    public static boolean isAccountRole(RoleModel role) {
+        return role.isClientRole() && role.getContainer() instanceof ClientModel client
+            && Constants.ACCOUNT_MANAGEMENT_CLIENT_ID.equals(client.getClientId());
     }
 }

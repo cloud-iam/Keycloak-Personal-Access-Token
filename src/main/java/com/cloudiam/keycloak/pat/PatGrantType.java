@@ -15,6 +15,7 @@ import org.keycloak.events.Details;
 import org.keycloak.events.Errors;
 import org.keycloak.events.EventType;
 import org.keycloak.models.ClientSessionContext;
+import org.keycloak.models.Constants;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RoleModel;
 import org.keycloak.models.UserModel;
@@ -217,7 +218,9 @@ public class PatGrantType extends OAuth2GrantTypeBase {
         AuthenticationManager.setClientScopesInSession(session, authSession);
         Map<String, RoleModel> grantedRoles = grantedRoles(user, pat.getPatCredentialData().getRoles());
         Set<String> roleIds = new HashSet<>();
-        RoleUtils.expandCompositeRoles(new HashSet<>(grantedRoles.values())).forEach(role -> roleIds.add(role.getId()));
+        RoleUtils.expandCompositeRoles(new HashSet<>(grantedRoles.values())).stream()
+            .filter(role -> !PatRoleResolver.isAccountRole(role))
+            .forEach(role -> roleIds.add(role.getId()));
         ClientSessionContext clientSessionCtx = new PatRoleScopedClientSessionContext(
             TokenManager.attachAuthenticationSession(session, userSession, authSession), roleIds);
 
@@ -226,6 +229,7 @@ public class PatGrantType extends OAuth2GrantTypeBase {
 
         AccessToken accessToken = responseBuilder.getAccessToken();
         refuseAdminApiAudience(accessToken);
+        refuseAccountApiAudience(accessToken);
         refuseLightweightToken(accessToken);
 
         // Keycloak takes a token without session id or role claims for a lightweight one and reloads the user's roles
@@ -250,6 +254,18 @@ public class PatGrantType extends OAuth2GrantTypeBase {
             .path(realm.getName()).build().toString();
         if (token.hasAudience(adminApiAudience)) {
             String errorMessage = "Personal Access Tokens cannot be exchanged for Admin API tokens (client "
+                + client.getClientId() + ")";
+            event.detail(Details.REASON, errorMessage);
+            event.error(Errors.NOT_ALLOWED);
+            throw new CorsErrorResponseException(cors, OAuthErrorException.UNAUTHORIZED_CLIENT, errorMessage,
+                Response.Status.BAD_REQUEST);
+        }
+    }
+
+    // Account roles are dropped above, but a client's own mappers can still add the account audience
+    private void refuseAccountApiAudience(AccessToken token) {
+        if (token.hasAudience(Constants.ACCOUNT_MANAGEMENT_CLIENT_ID)) {
+            String errorMessage = "Personal Access Tokens cannot be exchanged for Account API tokens (client "
                 + client.getClientId() + ")";
             event.detail(Details.REASON, errorMessage);
             event.error(Errors.NOT_ALLOWED);
@@ -294,7 +310,9 @@ public class PatGrantType extends OAuth2GrantTypeBase {
         for (String roleSpec : roleSpecs) {
             try {
                 RoleModel role = PatRoleResolver.resolveRole(realm, roleSpec);
-                if (user.hasRole(role)) {
+                if (PatRoleResolver.isAccountRole(role)) {
+                    LOGGER.debugf("PAT role %s belongs to the account client, skipped", roleSpec);
+                } else if (user.hasRole(role)) {
                     granted.put(roleSpec, role);
                 } else {
                     LOGGER.debugf("PAT role %s no longer held by %s, skipped", roleSpec, user.getId());

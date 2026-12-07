@@ -207,7 +207,8 @@ A user holds at most 25 PATs. Rotation keeps the expiry unless `expirationDays` 
 Listed PATs also carry `active` (not expired). Timestamps are epoch seconds.
 
 Role names may contain `:` (`"app:read"`, `"urn:example:app:viewer"`): every reading is tried, and a name matching
-several roles is refused. Roles are resolved by name at each exchange: a role deleted and
+several roles is refused, and so are roles of the `account` client and composites containing one, such as
+`default-roles-<realm>`. Roles are resolved by name at each exchange: a role deleted and
 recreated with the same name applies to existing PATs, and a role the user lost, or that became ambiguous, is
 dropped from the token.
 
@@ -257,8 +258,8 @@ answers `active: false`. Introspection returns the PAT's roles only.
 - **Never the Admin API**: exchanges that would produce an Admin API token, such as through `admin-cli`, are refused,
   and Keycloak 26.8.2+ refuses other realm tokens on its Admin API
 - **No escalation through Keycloak**: tokens obtained with a PAT are refused by token exchange, UMA, the JWT
-  authorization grant, userinfo and the Account API, and keep their own claims on introspection; clients issuing
-  lightweight access tokens cannot exchange PATs. To do this, the extension replaces Keycloak's token exchange, UMA
+  authorization grant, userinfo and the Account API (exchanges yielding the `account` audience are refused), and keep
+  their own claims on introspection; clients issuing lightweight access tokens cannot exchange PATs. To do this, the extension replaces Keycloak's token exchange, UMA
   and jwt-bearer grants and its access token introspection with Keycloak's own implementation plus a check. If
   another extension replaces one of them, PAT exchange is disabled and an error is logged at startup
 - **PATs can't make PATs**: tokens obtained with a PAT cannot call the PAT API, so a leaked PAT cannot mint more PATs
