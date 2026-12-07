@@ -36,6 +36,7 @@ import org.keycloak.services.resources.admin.AdminRoot;
 import org.keycloak.sessions.AuthenticationSessionModel;
 import org.keycloak.sessions.RootAuthenticationSessionModel;
 import org.keycloak.urls.UrlType;
+import org.keycloak.util.TokenUtil;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -231,6 +232,7 @@ public class PatGrantType extends OAuth2GrantTypeBase {
         AccessToken accessToken = responseBuilder.getAccessToken();
         refuseAdminApiAudience(accessToken);
         refuseAccountApiAudience(accessToken);
+        refuseOpenidScope(accessToken);
         refuseLightweightToken(accessToken);
 
         // Keycloak takes a token without session id or role claims for a lightweight one and reloads the user's roles
@@ -268,6 +270,18 @@ public class PatGrantType extends OAuth2GrantTypeBase {
         if (token.hasAudience(Constants.ACCOUNT_MANAGEMENT_CLIENT_ID)) {
             String errorMessage = "Personal Access Tokens cannot be exchanged for Account API tokens (client "
                 + client.getClientId() + ")";
+            event.detail(Details.REASON, errorMessage);
+            event.error(Errors.NOT_ALLOWED);
+            throw new CorsErrorResponseException(cors, OAuthErrorException.UNAUTHORIZED_CLIENT, errorMessage,
+                Response.Status.BAD_REQUEST);
+        }
+    }
+
+    // Userinfo rebuilds claims from all the user's roles; a client scope named openid would put openid back
+    private void refuseOpenidScope(AccessToken token) {
+        if (TokenUtil.hasScope(token.getScope(), OAuth2Constants.SCOPE_OPENID)) {
+            String errorMessage = "Personal Access Tokens cannot be exchanged for tokens with the openid scope (client "
+                + client.getClientId() + " has a client scope named openid)";
             event.detail(Details.REASON, errorMessage);
             event.error(Errors.NOT_ALLOWED);
             throw new CorsErrorResponseException(cors, OAuthErrorException.UNAUTHORIZED_CLIENT, errorMessage,
