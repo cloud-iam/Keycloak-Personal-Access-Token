@@ -1720,6 +1720,48 @@ class PatApiTest {
     }
 
     @Test
+    @DisplayName("Should refuse an exchange whose token gets the openid scope from a client scope named openid")
+    void shouldRefuseExchangeWithOpenidClientScope() {
+        String masterToken = getMasterAdminToken();
+        String adminPath = "/admin/realms/" + REALM;
+        given().header("Authorization", "Bearer " + masterToken).contentType(ContentType.JSON)
+                .body(Map.of("name", "openid", "protocol", "openid-connect",
+                        "attributes", Map.of("include.in.token.scope", "true")))
+                .when().post(adminPath + "/client-scopes").then().statusCode(201);
+        String scopeId = given().header("Authorization", "Bearer " + masterToken)
+                .when().get(adminPath + "/client-scopes")
+                .then().statusCode(200).extract().jsonPath().getString("find { it.name == 'openid' }.id");
+        createClient(Map.of(
+                "clientId", "pat-openid-scope-app", "enabled", true, "publicClient", true,
+                "standardFlowEnabled", false));
+        String clientUuid = given().header("Authorization", "Bearer " + masterToken)
+                .queryParam("clientId", "pat-openid-scope-app")
+                .when().get(adminPath + "/clients")
+                .then().statusCode(200).extract().jsonPath().getString("[0].id");
+        String pat = createPatFor("christina", "Openid Scope Attempt", List.of("test-role"));
+        try {
+            given().header("Authorization", "Bearer " + masterToken)
+                    .when().put(adminPath + "/clients/" + clientUuid + "/default-client-scopes/" + scopeId)
+                    .then().statusCode(204);
+            setPatExchangeScope("pat-openid-scope-app", true);
+
+            Response response = given()
+                    .contentType("application/x-www-form-urlencoded")
+                    .formParam("grant_type", GRANT_TYPE)
+                    .formParam("client_id", "pat-openid-scope-app")
+                    .formParam("pat", pat)
+                    .when().post("/realms/" + REALM + "/protocol/openid-connect/token");
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(response.jsonPath().getString("error")).isEqualTo("unauthorized_client");
+            assertThat(response.jsonPath().getString("error_description")).contains("openid");
+        } finally {
+            deletePatsNamed("christina", "Openid Scope Attempt");
+            given().header("Authorization", "Bearer " + masterToken).when().delete(adminPath + "/clients/" + clientUuid);
+            given().header("Authorization", "Bearer " + masterToken).when().delete(adminPath + "/client-scopes/" + scopeId);
+        }
+    }
+
+    @Test
     @DisplayName("Should refuse the PAT grant to a client issuing lightweight access tokens")
     void shouldRefusePatGrantForLightweightTokenClient() {
         createClient(Map.of(

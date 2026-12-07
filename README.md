@@ -259,10 +259,11 @@ answers `active: false`. Introspection returns the PAT's roles only.
 - **Never the Admin API**: exchanges that would produce an Admin API token, such as through `admin-cli`, are refused,
   and Keycloak 26.8.2+ refuses other realm tokens on its Admin API
 - **No escalation through Keycloak**: tokens obtained with a PAT are refused by token exchange, UMA, the JWT
-  authorization grant, userinfo and the Account API (exchanges yielding the `account` audience are refused), and keep
-  their own claims on introspection; clients issuing lightweight access tokens cannot exchange PATs. To do this, the extension replaces Keycloak's token exchange, UMA
-  and jwt-bearer grants and its access token introspection with Keycloak's own implementation plus a check. If
-  another extension replaces one of them, PAT exchange is disabled and an error is logged at startup
+  authorization grant, userinfo and the Account API (exchanges yielding the `openid` scope or the `account` audience
+  are refused), and keep their own claims on introspection; clients issuing lightweight access tokens cannot exchange
+  PATs. To do this, the extension replaces Keycloak's token exchange, UMA and jwt-bearer grants and its access token
+  introspection with Keycloak's own implementation plus a check. If another extension replaces one of them, PAT
+  exchange is disabled and an error is logged at startup
 - **PATs can't make PATs**: tokens obtained with a PAT cannot call the PAT API, so a leaked PAT cannot mint more PATs
   or outlive its revocation
 - **Account state**: disabled users, service accounts and users with pending required actions (such as an
