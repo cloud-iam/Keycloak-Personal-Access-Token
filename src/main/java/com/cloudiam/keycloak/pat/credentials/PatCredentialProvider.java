@@ -1,7 +1,6 @@
 package com.cloudiam.keycloak.pat.credentials;
 
 import com.cloudiam.keycloak.pat.config.PatConstants;
-import com.cloudiam.keycloak.pat.models.PatCredentialData;
 import org.jboss.logging.Logger;
 import org.keycloak.credential.CredentialInput;
 import org.keycloak.credential.CredentialInputValidator;
@@ -11,11 +10,8 @@ import org.keycloak.credential.CredentialTypeMetadata;
 import org.keycloak.credential.CredentialTypeMetadataContext;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
-import org.keycloak.models.SubjectCredentialManager;
 import org.keycloak.models.UserModel;
-import org.keycloak.util.JsonSerialization;
 
-import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -106,25 +102,5 @@ public class PatCredentialProvider implements CredentialProvider<PatCredentialMo
             .map(this::getCredentialFromModel)
             .filter(pat -> !pat.isExpired() && PatTokenHasher.matches(digest, pat.getSecretData()))
             .findFirst();
-    }
-
-    /**
-     * Updates the PAT's last-used timestamp. A failure is logged and does not fail the request.
-     */
-    public void recordUse(UserModel user, PatCredentialModel pat) {
-        try {
-            SubjectCredentialManager credManager = user.credentialManager();
-            // Re-read the stored credential so a concurrent rotation is not overwritten
-            CredentialModel model = credManager.getStoredCredentialById(pat.getId());
-            if (model == null) {
-                return;
-            }
-            PatCredentialData data = JsonSerialization.readValue(model.getCredentialData(), PatCredentialData.class);
-            data.setLastUsedAt(Instant.now());
-            model.setCredentialData(JsonSerialization.writeValueAsString(data));
-            credManager.updateStoredCredential(model);
-        } catch (Exception e) {
-            LOGGER.warnf("Failed to record use of PAT %s: %s", pat.getId(), e.getMessage());
-        }
     }
 }

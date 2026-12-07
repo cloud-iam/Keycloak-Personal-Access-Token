@@ -98,7 +98,6 @@ class PatCredentialDataTest {
         Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         PatCredentialData original = new PatCredentialData("My PAT", List.of("admin", "user"), now.plus(30, ChronoUnit.DAYS));
         original.setCreatedAt(now);
-        original.setLastUsedAt(now);
 
         String json = JsonSerialization.writeValueAsString(original);
         PatCredentialData deserialized = JsonSerialization.readValue(json, PatCredentialData.class);
@@ -107,7 +106,6 @@ class PatCredentialDataTest {
         assertThat(deserialized.getRoles()).containsExactly("admin", "user");
         assertThat(deserialized.getCreatedAt()).isEqualTo(now);
         assertThat(deserialized.getExpiresAt()).isEqualTo(now.plus(30, ChronoUnit.DAYS));
-        assertThat(deserialized.getLastUsedAt()).isEqualTo(now);
     }
 
     @Test
