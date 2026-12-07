@@ -36,7 +36,8 @@ public class PatGrantTypeFactory implements OAuth2GrantTypeFactory {
     public void init(Config.Scope config) {
         boolean adminApiProtected = isAdminApiProtected();
         boolean legacyTokenExchange = Profile.isFeatureEnabled(Profile.Feature.TOKEN_EXCHANGE);
-        enabled = adminApiProtected && !legacyTokenExchange;
+        boolean preAuthorizedCode = Profile.isFeatureEnabled(Profile.Feature.OID4VC_VCI_PREAUTH_CODE);
+        enabled = adminApiProtected && !legacyTokenExchange && !preAuthorizedCode;
         if (!adminApiProtected) {
             LOGGER.error("Personal Access Token exchange is DISABLED: this Keycloak accepts any realm token on its"
                 + " Admin API and authorizes it with the user's stored roles, so a PAT would carry all of its"
@@ -47,6 +48,10 @@ public class PatGrantTypeFactory implements OAuth2GrantTypeFactory {
             LOGGER.error("Personal Access Token exchange is DISABLED: the token-exchange (V1) preview feature is"
                 + " enabled. It lets clients swap a token obtained with a PAT for a new one carrying all of its"
                 + " owner's roles. Disable the token-exchange feature; standard token exchange (V2) is supported.");
+        }
+        if (preAuthorizedCode) {
+            LOGGER.error("Personal Access Token exchange is DISABLED: the oid4vc-vci-preauth-code experimental feature"
+                + " is enabled: its pre-authorized_code grant would give a PAT all of its owner's roles. Disable it.");
         }
     }
 
