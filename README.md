@@ -111,7 +111,7 @@ Then:
 With Docker:
 
 ```dockerfile
-FROM quay.io/keycloak/keycloak:26.8.2
+FROM quay.io/keycloak/keycloak:26.8.4
 COPY keycloak-personal-access-token-*.jar /opt/keycloak/providers/
 RUN /opt/keycloak/bin/kc.sh build
 ```
