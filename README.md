@@ -1,6 +1,7 @@
 ![Keycloak Personal Access Token](.github/assets/banner.png)
 
 [![build](https://github.com/cloud-iam/Keycloak-Personal-Access-Token/actions/workflows/build.yml/badge.svg)](https://github.com/cloud-iam/Keycloak-Personal-Access-Token/actions/workflows/build.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cloud-iam/Keycloak-Personal-Access-Token/badge)](https://scorecard.dev/viewer/?uri=github.com/cloud-iam/Keycloak-Personal-Access-Token)
 [![license](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![keycloak](https://img.shields.io/badge/Keycloak-26.8.2%2B-4d4d4d)](https://www.keycloak.org)
 
