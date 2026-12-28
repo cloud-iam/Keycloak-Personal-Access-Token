@@ -10,14 +10,18 @@ permissions:
 
 jobs:
   test:
-    name: Keycloak ${{ matrix.keycloak }}
+    name: Keycloak ${{ matrix.target }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         # Integration tests run against a real Keycloak in Docker (Testcontainers).
         # 26.8.2 is the minimum: older versions do not keep PAT tokens off the Admin API.
-        keycloak: ["26.8.2", "26.8.4"]
+        # latest is keycloak.version in pom.xml, kept up to date by Dependabot.
+        include:
+          - target: minimum
+            keycloak: "26.8.2"
+          - target: latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -29,11 +33,15 @@ jobs:
 
       - name: Build and test
         env:
-          KEYCLOAK_VERSION: ${{ matrix.keycloak }}
-        run: mvn -B verify
+          MINIMUM_VERSION: ${{ matrix.keycloak }}
+        run: |
+          KEYCLOAK_VERSION="${MINIMUM_VERSION:-$(mvn -B -q help:evaluate -Dexpression=keycloak.version -DforceStdout)}"
+          echo "Testing against Keycloak $KEYCLOAK_VERSION"
+          export KEYCLOAK_VERSION
+          mvn -B verify
 
       - name: Upload provider jar
-        if: matrix.keycloak == '26.8.4'
+        if: matrix.target == 'latest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: keycloak-personal-access-token
