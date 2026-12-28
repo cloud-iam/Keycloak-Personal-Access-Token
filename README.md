@@ -109,6 +109,8 @@ Then:
 2. Copy it into `$KEYCLOAK_HOME/providers/` (`/opt/keycloak/providers/` in the container image).
 3. Run `kc.sh build` if you use optimized startup, then restart Keycloak.
 
+You can verify the source of a jar with `gh attestation verify keycloak-personal-access-token-<version>.jar --repo cloud-iam/Keycloak-Personal-Access-Token`.
+
 With Docker:
 
 ```dockerfile

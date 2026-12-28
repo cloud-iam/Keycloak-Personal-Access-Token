@@ -1,12 +1,15 @@
 name: release
 
-# Push a tag like v1.0.0 to build, test and publish a GitHub release with the provider jar attached.
+# Push a tag like v1.0.0 to build, test and publish a GitHub release with the provider jar and its SBOM attached.
+# The jar gets a signed build provenance and SBOM attestation.
 on:
   push:
     tags: ["v*"]
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -21,18 +24,34 @@ jobs:
           cache: maven
 
       - name: Set version from tag
-        run: mvn -B -q versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+        id: version
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          mvn -B -q versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
 
       - name: Build and test
         run: mvn -B verify
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: target/keycloak-personal-access-token-${{ steps.version.outputs.version }}.jar
+
+      - name: Attest SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: target/keycloak-personal-access-token-${{ steps.version.outputs.version }}.jar
+          sbom-path: target/keycloak-personal-access-token-${{ steps.version.outputs.version }}.cdx.json
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           JAR="target/keycloak-personal-access-token-${GITHUB_REF_NAME#v}.jar"
+          SBOM="target/keycloak-personal-access-token-${GITHUB_REF_NAME#v}.cdx.json"
           sha256sum "$JAR" > "$JAR.sha256"
           KEYCLOAK_VERSION=$(mvn -B -q help:evaluate -Dexpression=keycloak.version -DforceStdout)
-          gh release create "$GITHUB_REF_NAME" "$JAR" "$JAR.sha256" \
+          gh release create "$GITHUB_REF_NAME" "$JAR" "$JAR.sha256" "$SBOM" \
             --title "$GITHUB_REF_NAME" --verify-tag --generate-notes \
             --notes "Tested with Keycloak $KEYCLOAK_VERSION."
